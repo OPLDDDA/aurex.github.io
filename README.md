@@ -1,2 +1,0 @@
-# aurex.github.io
-Visuals.

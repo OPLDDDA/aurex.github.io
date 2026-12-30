@@ -532,7 +532,7 @@
         </div>
 
         <div class="download-section" id="download-section">
-          <p class="download-hint">Ключ активирован. Теперь вы можете скачать AurexVisuals Launcher и начать пользоваться клиентом.</p>
+          <p class="download-hint">Ключ активирован. Если скачивание не началось автоматически — нажмите кнопку ниже.</p>
           <a href="#" class="btn btn-primary" id="download-btn" target="_blank" rel="noopener">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -553,9 +553,11 @@
     const CONFIG = {
       FUNPAY_URL: 'https://funpay.com/',
       TELEGRAM_URL: 'https://t.me/',
-      DOWNLOAD_URL: 'https://example.com/aurex-launcher.zip',
 
-      // ОБЩИЙ ключ localStorage с админ-панелью (если сайт открыт на том же origin).
+      // ПРЯМАЯ ссылка на .exe-файл лаунчера в вашем репозитории GitHub Pages.
+      // Если файл называется иначе — замените имя в конце ссылки.
+      DOWNLOAD_URL: 'https://oplddda.github.io/aurex.github.io/AurexVisualsLauncher.exe',
+
       SHARED_KEY: 'aurex_shared_keys'
     };
     // =====================================================================
@@ -563,34 +565,31 @@
     // =====================================================================
     //  STATIC_KEYS — СТАТИЧЕСКИЙ СПИСОК КЛЮЧЕЙ
     //  Работает на ЛЮБОМ устройстве, домене и браузере.
-    //  Формат: "AUREX-XXXX-XXXX-XXXX"
-    //
-    //  Замените эти 10 ключей на свои реальные ключи из админки.
-    //  Ключ считается валидным, если он есть в этом массиве ИЛИ
-    //  в общем localStorage (если сайт открыт на том же origin, что и админка).
     // =====================================================================
     const STATIC_KEYS = [
-      "AUREX-LDMC-X63L-SVAQ",
-      "AUREX-7F3A-9C2B-4D1E",
-      "AUREX-8G4B-0D3C-5E2F",
-      "AUREX-9H5C-1E4D-6F3G",
-      "AUREX-2J6D-2F5E-7G4H",
-      "AUREX-3K7E-3G6F-8H5J",
-      "AUREX-4L8F-4H7G-9J6K",
-      "AUREX-5M9G-5J8H-2K7L",
-      "AUREX-6N2H-6K9J-3L8M",
-      "AUREX-7P3J-7L2K-4M9N"
+      "AUREX-MNXK-2R4V-5AFZ",
+      "AUREX-DYAE-ENYG-G37A",
+      "AUREX-ZGL9-SE3H-GQDT",
+      "AUREX-VRBJ-S5CT-KJTA",
+      "AUREX-Z77C-64C8-TF29",
+      "AUREX-3EM6-HFA2-QTKQ",
+      "AUREX-PKQ9-SCYU-RWCK",
+      "AUREX-V799-ELNQ-T6FL",
+      "AUREX-5LK2-RTR3-QHYK",
+      "AUREX-MN4R-WMWV-K9DB"
     ];
 
-    // Карта подписок: как только ключ активирован, по его названию
-    // определяем срок и цену для отображения в кабинете.
-    // Если ключ из STATIC_KEYS (без привязки к админке) —
-    // считаем его подпиской "1 месяц" (100 ₽, 30 дней).
-    // Хотите другую подписку для конкретного ключа — добавьте его
-    // в STATIC_KEY_SUBSCRIPTIONS ниже.
     const STATIC_KEY_SUBSCRIPTIONS = {
-      // "AUREX-LDMC-X63L-SVAQ": "Навсегда (Lifetime)",
-      // "AUREX-7F3A-9C2B-4D1E": "2 месяца"
+      "AUREX-MNXK-2R4V-5AFZ": "1 месяц",
+      "AUREX-DYAE-ENYG-G37A": "1 месяц",
+      "AUREX-ZGL9-SE3H-GQDT": "1 месяц",
+      "AUREX-VRBJ-S5CT-KJTA": "1 месяц",
+      "AUREX-Z77C-64C8-TF29": "1 месяц",
+      "AUREX-3EM6-HFA2-QTKQ": "1 месяц",
+      "AUREX-PKQ9-SCYU-RWCK": "1 месяц",
+      "AUREX-V799-ELNQ-T6FL": "1 месяц",
+      "AUREX-5LK2-RTR3-QHYK": "1 месяц",
+      "AUREX-MN4R-WMWV-K9DB": "1 месяц"
     };
 
     const SUBSCRIPTIONS = {
@@ -733,8 +732,8 @@
     })();
 
     (function initAccount() {
-      const STORAGE_USERS = 'aurex_users_v7';
-      const STORAGE_SESSION = 'aurex_session_v7';
+      const STORAGE_USERS = 'aurex_users_v8';
+      const STORAGE_SESSION = 'aurex_session_v8';
       const SHARED_KEY = CONFIG.SHARED_KEY;
 
       const modalOverlay = document.getElementById('modal-overlay');
@@ -774,7 +773,22 @@
       function safeSet(key, value) { try { localStorage.setItem(key, value); return true; } catch (e) { return false; } }
       function safeRemove(key) { try { localStorage.removeItem(key); } catch (e) {} }
 
-      // ===== ЧТЕНИЕ КЛЮЧЕЙ ИЗ ОБЩЕГО ХРАНИЛИЩА =====
+      // ===== АВТОЗАГРУЗКА .EXE =====
+      function triggerDownload(url) {
+        if (!url) return;
+        try {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = '';
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => a.remove(), 1000);
+        } catch (e) {
+          console.warn('[Aurex] Не удалось запустить автозагрузку:', e);
+        }
+      }
+
       function loadSharedKeys() {
         const raw = safeGet(SHARED_KEY);
         if (raw) {
@@ -786,12 +800,8 @@
         return [];
       }
 
-      // ===== СБОР ВСЕХ ВАЛИДНЫХ КЛЮЧЕЙ =====
-      // 1) STATIC_KEYS (работают везде)
-      // 2) общий localStorage (если сайт на том же origin, что и админка)
       function getAllValidKeys() {
         const result = [];
-        // STATIC_KEYS
         for (const k of STATIC_KEYS) {
           result.push({
             key: normalizeKey(k),
@@ -800,7 +810,6 @@
             source: 'static'
           });
         }
-        // Общее хранилище
         for (const item of loadSharedKeys()) {
           if (item && item.key) {
             result.push({
@@ -967,7 +976,7 @@
         }
       });
 
-      // ===== АКТИВАЦИЯ КЛЮЧА =====
+      // ===== АКТИВАЦИЯ КЛЮЧА + АВТОСКАЧИВАНИЕ .EXE =====
       keyForm.addEventListener('submit', (e) => {
         e.preventDefault();
         keyError.textContent = '';
@@ -990,7 +999,6 @@
           return;
         }
 
-        // Проверка, что ключ не использован другим пользователем
         const users = loadUsers();
         for (const login in users) {
           if (Object.prototype.hasOwnProperty.call(users, login)) {
@@ -1001,13 +1009,10 @@
           }
         }
 
-        // Активация + сохранение подписки
         users[user.login].key = key;
         users[user.login].subscription = keyInfo.subscription || '1 месяц';
         saveUsers(users);
 
-        // Если ключ из общего хранилища — помечаем использованным,
-        // чтобы админка видела статус (работает только на том же origin)
         if (keyInfo.source === 'shared') {
           const shared = loadSharedKeys();
           const idx = shared.findIndex(item => normalizeKey(item.key) === key);
@@ -1022,7 +1027,10 @@
         keyInput.value = '';
         keyError.textContent = '';
         showAccountView();
-        showToast('Ключ активирован! Подписка активна.');
+        showToast('Ключ активирован! Скачивание лаунчера началось...');
+
+        // Автоматическое скачивание .exe после активации
+        setTimeout(() => triggerDownload(CONFIG.DOWNLOAD_URL), 300);
       });
 
       logoutBtn.addEventListener('click', () => {

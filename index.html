@@ -532,7 +532,7 @@
         </div>
 
         <div class="download-section" id="download-section">
-          <p class="download-hint">Ключ активирован. Если скачивание не началось автоматически — нажмите кнопку ниже.</p>
+          <p class="download-hint">Ключ активирован. Теперь вы можете скачать AurexVisuals Launcher и начать пользоваться клиентом.</p>
           <a href="#" class="btn btn-primary" id="download-btn" target="_blank" rel="noopener">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -546,18 +546,17 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     // =====================================================================
     //  КОНФИГ — ВПИШИ СВОИ ССЫЛКИ ЗДЕСЬ
     // =====================================================================
     const CONFIG = {
-      FUNPAY_URL: 'https://funpay.com/lots/offer?id=87158788',
+      FUNPAY_URL: 'https://funpay.com/lots/offer?id=87235607',
       TELEGRAM_URL: 'https://t.me/AurexxVisuals',
+      DOWNLOAD_URL: 'https://drive.google.com/file/d/1UeU71O4AjfVuF7461W1ELUmPxM-j8Pg4/view?usp=sharing',
 
-      // ПРЯМАЯ ссылка на .exe-файл лаунчера в вашем репозитории GitHub Pages.
-      // Если файл называется иначе — замените имя в конце ссылки.
-      DOWNLOAD_URL: 'https://oplddda.github.io/aurex.github.io/AurexVisualsLauncher.exe',
-
+      // ОБЩИЙ ключ localStorage с админ-панелью (если сайт открыт на том же origin).
       SHARED_KEY: 'aurex_shared_keys'
     };
     // =====================================================================
@@ -565,34 +564,35 @@
     // =====================================================================
     //  STATIC_KEYS — СТАТИЧЕСКИЙ СПИСОК КЛЮЧЕЙ
     //  Работает на ЛЮБОМ устройстве, домене и браузере.
+    //  Формат: "AUREX-XXXX-XXXX-XXXX"
+    //
+    //  Замените эти 10 ключей на свои реальные ключи из админки.
+    //  Ключ считается валидным, если он есть в этом массиве ИЛИ
+    //  в общем localStorage (если сайт открыт на том же origin, что и админка).
     // =====================================================================
     const STATIC_KEYS = [
-      "AUREX-MNXK-2R4V-5AFZ",
-      "AUREX-DYAE-ENYG-G37A",
-      "AUREX-ZGL9-SE3H-GQDT",
-      "AUREX-VRBJ-S5CT-KJTA",
-      "AUREX-Z77C-64C8-TF29",
-      "AUREX-3EM6-HFA2-QTKQ",
-      "AUREX-PKQ9-SCYU-RWCK",
-      "AUREX-V799-ELNQ-T6FL",
-      "AUREX-5LK2-RTR3-QHYK",
-      "AUREX-MN4R-WMWV-K9DB",
-      "AUREX-5LK2-RTR3-Pass",
-      "AUREX-YOU1-WIN2-VIP3",
-      "AUREX-5LK2-RTR3-BOBR",
+      "AUREX-LDMC-X63L-SVAQ",
+      "AUREX-7F3A-9C2B-4D1E",
+      "AUREX-8G4B-0D3C-5E2F",
+      "AUREX-9H5C-1E4D-6F3G",
+      "AUREX-2J6D-2F5E-7G4H",
+      "AUREX-3K7E-3G6F-8H5J",
+      "AUREX-4L8F-4H7G-9J6K",
+      "AUREX-5M9G-5J8H-2K7L",
+      "AUREX-6N2H-6K9J-3L8M",
+      "AUREX-7P3J-7L2K-4M9N",
+      "AUREX-TEST-TEST-TEST"
     ];
 
+    // Карта подписок: как только ключ активирован, по его названию
+    // определяем срок и цену для отображения в кабинете.
+    // Если ключ из STATIC_KEYS (без привязки к админке) —
+    // считаем его подпиской "1 месяц" (100 ₽, 30 дней).
+    // Хотите другую подписку для конкретного ключа — добавьте его
+    // в STATIC_KEY_SUBSCRIPTIONS ниже.
     const STATIC_KEY_SUBSCRIPTIONS = {
-      "AUREX-MNXK-2R4V-5AFZ": "1 месяц",
-      "AUREX-DYAE-ENYG-G37A": "1 месяц",
-      "AUREX-ZGL9-SE3H-GQDT": "1 месяц",
-      "AUREX-VRBJ-S5CT-KJTA": "1 месяц",
-      "AUREX-Z77C-64C8-TF29": "1 месяц",
-      "AUREX-3EM6-HFA2-QTKQ": "1 месяц",
-      "AUREX-PKQ9-SCYU-RWCK": "1 месяц",
-      "AUREX-V799-ELNQ-T6FL": "1 месяц",
-      "AUREX-5LK2-RTR3-QHYK": "1 месяц",
-      "AUREX-MN4R-WMWV-K9DB": "1 месяц"
+      // "AUREX-LDMC-X63L-SVAQ": "Навсегда (Lifetime)",
+      // "AUREX-7F3A-9C2B-4D1E": "2 месяца"
     };
 
     const SUBSCRIPTIONS = {
@@ -735,9 +735,13 @@
     })();
 
     (function initAccount() {
-      const STORAGE_USERS = 'aurex_users_v8';
-      const STORAGE_SESSION = 'aurex_session_v8';
-      const SHARED_KEY = CONFIG.SHARED_KEY;
+      // ==================== SUPABASE / AUTH ====================
+      const SUPABASE_URL = 'https://jfbvzlagxelevlxeenva.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_x21Ok65RMCPkKnkK38gq2g_YE5YD4ZS';
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      // localStorage: only remember login for autofill
+      const REMEMBER_LOGIN_KEY = 'aurex_last_login';
 
       const modalOverlay = document.getElementById('modal-overlay');
       const modalClose = document.getElementById('modal-close');
@@ -769,86 +773,16 @@
       const keyError = document.getElementById('key-error');
       const downloadSection = document.getElementById('download-section');
       const logoutBtn = document.getElementById('logout-btn');
+      const downloadBtn = document.getElementById('download-btn');
 
       let isRegisterMode = false;
+      let currentUser = null;
 
       function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
       function safeSet(key, value) { try { localStorage.setItem(key, value); return true; } catch (e) { return false; } }
       function safeRemove(key) { try { localStorage.removeItem(key); } catch (e) {} }
 
-      // ===== АВТОЗАГРУЗКА .EXE =====
-      function triggerDownload(url) {
-        if (!url) return;
-        try {
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = '';
-          a.style.display = 'none';
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(() => a.remove(), 1000);
-        } catch (e) {
-          console.warn('[Aurex] Не удалось запустить автозагрузку:', e);
-        }
-      }
-
-      function loadSharedKeys() {
-        const raw = safeGet(SHARED_KEY);
-        if (raw) {
-          try {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-          } catch (e) {}
-        }
-        return [];
-      }
-
-      function getAllValidKeys() {
-        const result = [];
-        for (const k of STATIC_KEYS) {
-          result.push({
-            key: normalizeKey(k),
-            subscription: STATIC_KEY_SUBSCRIPTIONS[k] || '1 месяц',
-            used: false,
-            source: 'static'
-          });
-        }
-        for (const item of loadSharedKeys()) {
-          if (item && item.key) {
-            result.push({
-              key: normalizeKey(item.key),
-              subscription: item.subscription || '1 месяц',
-              used: !!item.used,
-              usedBy: item.usedBy || null,
-              source: 'shared'
-            });
-          }
-        }
-        return result;
-      }
-
-      function loadUsers() {
-        const raw = safeGet(STORAGE_USERS);
-        if (!raw) return {};
-        try { const p = JSON.parse(raw); return (p && typeof p === 'object') ? p : {}; } catch (e) { return {}; }
-      }
-      function saveUsers(users) { return safeSet(STORAGE_USERS, JSON.stringify(users)); }
-      function getSession() {
-        const raw = safeGet(STORAGE_SESSION);
-        if (!raw) return null;
-        try { return JSON.parse(raw); } catch (e) { return null; }
-      }
-      function setSession(login) {
-        if (login) safeSet(STORAGE_SESSION, JSON.stringify({ login }));
-        else safeRemove(STORAGE_SESSION);
-      }
-      function getCurrentUser() {
-        const session = getSession();
-        if (!session || !session.login) return null;
-        const users = loadUsers();
-        return users[session.login] || null;
-      }
-
+      function normalizeLogin(raw) { return String(raw || '').trim(); }
       function normalizeKey(raw) {
         return String(raw || '')
           .trim().toUpperCase().replace(/\s+/g, '')
@@ -856,13 +790,38 @@
           .replace(/[АA]/g, 'A').replace(/[ОO]/g, 'O');
       }
 
-      function findKeyInfo(key) {
-        const nk = normalizeKey(key);
-        const all = getAllValidKeys();
-        for (const item of all) {
-          if (item.key === nk) return item;
-        }
-        return null;
+      function isExpired(expiresAt) {
+        if (!expiresAt) return false;
+        const t = new Date(expiresAt).getTime();
+        return Number.isFinite(t) && t <= Date.now();
+      }
+
+      function formatDateRu(value) {
+        if (!value) return '\u2014';
+        const d = new Date(value);
+        if (!Number.isFinite(d.getTime())) return '\u2014';
+        return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      }
+
+      async function fetchUserByLogin(login) {
+        const name = normalizeLogin(login);
+        if (!name) return null;
+        const { data, error } = await sb
+          .from('users')
+          .select('id, username, password, sub_active, sub_plan, expires_at, device_id, activated_key')
+          .ilike('username', name)
+          .limit(1)
+          .maybeSingle();
+        if (error) throw error;
+        return data || null;
+      }
+
+      async function refreshCurrentUser() {
+        if (!currentUser || !currentUser.username) return null;
+        const fresh = await fetchUserByLogin(currentUser.username);
+        if (!fresh) { currentUser = null; return null; }
+        currentUser = fresh;
+        return currentUser;
       }
 
       function showAuthView() {
@@ -871,177 +830,265 @@
         authError.textContent = '';
         keyError.textContent = '';
       }
+
       function showAccountView() {
-        const user = getCurrentUser();
+        const user = currentUser;
         if (!user) { showAuthView(); return; }
         authView.classList.add('hidden');
         accountView.classList.add('active');
-        accountName.textContent = user.login;
-        accountAvatar.textContent = (user.login || 'U').charAt(0).toUpperCase();
+        accountName.textContent = user.username;
+        accountAvatar.textContent = (user.username || 'U').charAt(0).toUpperCase();
 
-        if (user.key) {
+        const expired = isExpired(user.expires_at);
+        const active = !!user.sub_active && !expired;
+
+        if (active) {
           statusCard.classList.add('active');
-          statusValue.textContent = 'Активна';
-          statusPill.textContent = 'АКТИВНА';
+          statusValue.textContent = '\u0410\u043a\u0442\u0438\u0432\u043d\u0430';
+          statusPill.textContent = 'ACTIVE';
           keySection.classList.add('hidden');
           downloadSection.classList.add('visible');
 
-          const info = findKeyInfo(user.key);
-          const subName = (info && info.subscription) || user.subscription || '1 месяц';
-          const subMeta = SUBSCRIPTIONS[subName] || { days: 30, price: 100 };
-          subDays.textContent = subMeta.days === Infinity ? '∞ (навсегда)' : `${subMeta.days} дней`;
-          subPrice.textContent = `${subMeta.price} ₽`;
+          const plan = user.sub_plan || 'Lifetime';
+          subDays.textContent = user.expires_at ? ('\u0434\u043e ' + formatDateRu(user.expires_at)) : '\u041d\u0430\u0432\u0441\u0435\u0433\u0434\u0430';
+          subPrice.textContent = plan;
           subCard.classList.add('visible');
         } else {
           statusCard.classList.remove('active');
-          statusValue.textContent = 'Не активна';
-          statusPill.textContent = 'НЕ АКТИВНА';
+          statusValue.textContent = expired ? '\u041f\u043e\u0434\u043f\u0438\u0441\u043a\u0430 \u0438\u0441\u0442\u0435\u043a\u043b\u0430' : '\u041d\u0435 \u0430\u043a\u0442\u0438\u0432\u043d\u0430';
+          statusPill.textContent = expired ? 'EXPIRED' : 'NO KEY';
           keySection.classList.remove('hidden');
           downloadSection.classList.remove('visible');
           subCard.classList.remove('visible');
         }
       }
+
       function updateNavbar() {
-        const user = getCurrentUser();
-        if (user) { navUser.classList.add('visible'); navUsername.textContent = user.login; }
-        else { navUser.classList.remove('visible'); navUsername.textContent = ''; }
+        if (currentUser && currentUser.username) {
+          navUser.classList.add('visible');
+          navUsername.textContent = currentUser.username;
+        } else {
+          navUser.classList.remove('visible');
+          navUsername.textContent = '';
+        }
       }
+
       function setAuthMode(register) {
         isRegisterMode = register;
         if (register) {
-          authTitle.textContent = 'Регистрация';
-          authSubtitle.textContent = 'Создайте аккаунт, чтобы активировать ключ и скачать лаунчер.';
-          authSubmitBtn.textContent = 'Зарегистрироваться';
-          authSwitchText.textContent = 'Уже есть аккаунт?';
-          authSwitchBtn.textContent = 'Войти';
+          authTitle.textContent = '\u0420\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044f';
+          authSubtitle.textContent = '\u0421\u043e\u0437\u0434\u0430\u0439\u0442\u0435 \u0430\u043a\u043a\u0430\u0443\u043d\u0442, \u0447\u0442\u043e\u0431\u044b \u0430\u043a\u0442\u0438\u0432\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043a\u043b\u044e\u0447 \u0438 \u0441\u043a\u0430\u0447\u0430\u0442\u044c \u043b\u0430\u0443\u043d\u0447\u0435\u0440.';
+          authSubmitBtn.textContent = '\u0417\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043e\u0432\u0430\u0442\u044c\u0441\u044f';
+          authSwitchText.textContent = '\u0423\u0436\u0435 \u0435\u0441\u0442\u044c \u0430\u043a\u043a\u0430\u0443\u043d\u0442?';
+          authSwitchBtn.textContent = '\u0412\u043e\u0439\u0442\u0438';
         } else {
-          authTitle.textContent = 'Вход в личный кабинет';
-          authSubtitle.textContent = 'Войдите, чтобы активировать ключ и скачать лаунчер.';
-          authSubmitBtn.textContent = 'Войти';
-          authSwitchText.textContent = 'Нет аккаунта?';
-          authSwitchBtn.textContent = 'Зарегистрироваться';
+          authTitle.textContent = '\u0412\u0445\u043e\u0434 \u0432 \u043b\u0438\u0447\u043d\u044b\u0439 \u043a\u0430\u0431\u0438\u043d\u0435\u0442';
+          authSubtitle.textContent = '\u0412\u043e\u0439\u0434\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0430\u043a\u0442\u0438\u0432\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043a\u043b\u044e\u0447 \u0438 \u0441\u043a\u0430\u0447\u0430\u0442\u044c \u043b\u0430\u0443\u043d\u0447\u0435\u0440.';
+          authSubmitBtn.textContent = '\u0412\u043e\u0439\u0442\u0438';
+          authSwitchText.textContent = '\u041d\u0435\u0442 \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u0430?';
+          authSwitchBtn.textContent = '\u0417\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043e\u0432\u0430\u0442\u044c\u0441\u044f';
         }
         authError.textContent = '';
       }
-      function openModal() {
+
+      function setBusy(btn, busy, textBusy, textIdle) {
+        if (!btn) return;
+        btn.disabled = !!busy;
+        btn.textContent = busy ? textBusy : textIdle;
+      }
+
+      async function openModal() {
         modalOverlay.classList.add('open');
         document.body.style.overflow = 'hidden';
-        const session = getSession();
-        if (session && session.login) {
-          const users = loadUsers();
-          const u = users[session.login];
-          if (u) { loginInput.value = u.login; passwordInput.value = u.password || ''; }
+        const remembered = safeGet(REMEMBER_LOGIN_KEY);
+        if (remembered && !loginInput.value) loginInput.value = remembered;
+        if (currentUser) {
+          try { await refreshCurrentUser(); } catch (e) { /* show stale data */ }
+          if (currentUser) { showAccountView(); return; }
         }
-        const user = getCurrentUser();
-        if (user) showAccountView(); else { setAuthMode(false); showAuthView(); }
+        setAuthMode(false);
+        showAuthView();
       }
+
       function closeModal() {
         modalOverlay.classList.remove('open');
         document.body.style.overflow = '';
       }
 
-      navAccountBtn.addEventListener('click', openModal);
-      document.getElementById('hero-activate-btn').addEventListener('click', openModal);
+      navAccountBtn.addEventListener('click', () => { openModal().catch(console.error); });
+      document.getElementById('hero-activate-btn').addEventListener('click', () => { openModal().catch(console.error); });
       modalClose.addEventListener('click', closeModal);
       modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && modalOverlay.classList.contains('open')) closeModal();
-      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modalOverlay.classList.contains('open')) closeModal(); });
+
       authSwitchBtn.addEventListener('click', () => setAuthMode(!isRegisterMode));
 
-      authForm.addEventListener('submit', (e) => {
+      authForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         authError.textContent = '';
-        const login = loginInput.value.trim();
-        const password = passwordInput.value.trim();
-        if (!login || !password) { authError.textContent = 'Заполните логин и пароль.'; return; }
-        if (login.length < 3) { authError.textContent = 'Логин должен быть не короче 3 символов.'; return; }
-        if (password.length < 4) { authError.textContent = 'Пароль должен быть не короче 4 символов.'; return; }
-        const users = loadUsers();
-        if (isRegisterMode) {
-          if (Object.prototype.hasOwnProperty.call(users, login)) {
-            authError.textContent = 'Пользователь с таким логином уже существует.';
-            return;
+        const login = normalizeLogin(loginInput.value);
+        const password = String(passwordInput.value || '').trim();
+        if (!login || !password) { authError.textContent = '\u0417\u0430\u043f\u043e\u043b\u043d\u0438\u0442\u0435 \u043b\u043e\u0433\u0438\u043d \u0438 \u043f\u0430\u0440\u043e\u043b\u044c.'; return; }
+        if (login.length < 3) { authError.textContent = '\u041b\u043e\u0433\u0438\u043d \u0434\u043e\u043b\u0436\u0435\u043d \u0431\u044b\u0442\u044c \u043d\u0435 \u043a\u043e\u0440\u043e\u0447\u0435 3 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432.'; return; }
+        if (password.length < 4) { authError.textContent = '\u041f\u0430\u0440\u043e\u043b\u044c \u0434\u043e\u043b\u0436\u0435\u043d \u0431\u044b\u0442\u044c \u043d\u0435 \u043a\u043e\u0440\u043e\u0447\u0435 4 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432.'; return; }
+
+        const idleText = isRegisterMode ? '\u0417\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043e\u0432\u0430\u0442\u044c\u0441\u044f' : '\u0412\u043e\u0439\u0442\u0438';
+        setBusy(authSubmitBtn, true, isRegisterMode ? '\u0421\u043e\u0437\u0434\u0430\u0451\u043c \u0430\u043a\u043a\u0430\u0443\u043d\u0442...' : '\u0412\u0445\u043e\u0434\u0438\u043c...', idleText);
+        try {
+          if (isRegisterMode) {
+            const existing = await fetchUserByLogin(login);
+            if (existing) {
+              authError.textContent = '\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u0441 \u0442\u0430\u043a\u0438\u043c \u043b\u043e\u0433\u0438\u043d\u043e\u043c \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442.';
+              return;
+            }
+            const { data, error } = await sb
+              .from('users')
+              .insert({ username: login, password: password })
+              .select('id, username, password, sub_active, sub_plan, expires_at, device_id, activated_key')
+              .single();
+            if (error) {
+              const msg = String(error.message || '').toLowerCase();
+              if (msg.includes('duplicate') || msg.includes('unique')) {
+                authError.textContent = '\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u0441 \u0442\u0430\u043a\u0438\u043c \u043b\u043e\u0433\u0438\u043d\u043e\u043c \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442.';
+              } else {
+                authError.textContent = '\u041e\u0448\u0438\u0431\u043a\u0430 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u0438: ' + (error.message || '\u043d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u0430\u044f \u043e\u0448\u0438\u0431\u043a\u0430');
+              }
+              return;
+            }
+            currentUser = data;
+            safeSet(REMEMBER_LOGIN_KEY, login); // localStorage: only login for autofill
+            updateNavbar();
+            showAccountView();
+            showToast('\u0410\u043a\u043a\u0430\u0443\u043d\u0442 \u0441\u043e\u0437\u0434\u0430\u043d! \u0422\u0435\u043f\u0435\u0440\u044c \u0430\u043a\u0442\u0438\u0432\u0438\u0440\u0443\u0439\u0442\u0435 \u043a\u043b\u044e\u0447.');
+          } else {
+            const user = await fetchUserByLogin(login);
+            if (!user || String(user.password) !== password) {
+              authError.textContent = '\u041d\u0435\u0432\u0435\u0440\u043d\u044b\u0439 \u043b\u043e\u0433\u0438\u043d \u0438\u043b\u0438 \u043f\u0430\u0440\u043e\u043b\u044c.';
+              return;
+            }
+            currentUser = user;
+            safeSet(REMEMBER_LOGIN_KEY, login); // localStorage: only login for autofill
+            updateNavbar();
+            showAccountView();
+            showToast('\u0412\u044b \u0432\u043e\u0448\u043b\u0438 \u0432 \u0430\u043a\u043a\u0430\u0443\u043d\u0442.');
           }
-          users[login] = { login, password, key: null, subscription: null, created: Date.now() };
-          if (!saveUsers(users)) { authError.textContent = 'Не удалось сохранить аккаунт. Проверьте настройки браузера.'; return; }
-          setSession(login);
-          updateNavbar();
-          showAccountView();
-          showToast('Аккаунт создан! Теперь активируйте ключ.');
-        } else {
-          const u = users[login];
-          if (!u || u.password !== password) { authError.textContent = 'Неверный логин или пароль.'; return; }
-          setSession(login);
-          updateNavbar();
-          showAccountView();
-          showToast('Вы вошли в аккаунт.');
+        } catch (err) {
+          console.error(err);
+          authError.textContent = '\u041e\u0448\u0438\u0431\u043a\u0430 \u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u044f \u0441 Supabase. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.';
+        } finally {
+          setBusy(authSubmitBtn, false, '', idleText);
         }
       });
 
-      // ===== АКТИВАЦИЯ КЛЮЧА + АВТОСКАЧИВАНИЕ .EXE =====
-      keyForm.addEventListener('submit', (e) => {
+      // ===== KEY ACTIVATION =====
+      keyForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         keyError.textContent = '';
 
-        const user = getCurrentUser();
-        if (!user) { keyError.textContent = 'Сначала войдите в аккаунт.'; return; }
+        if (!currentUser) { keyError.textContent = '\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0432\u043e\u0439\u0434\u0438\u0442\u0435 \u0432 \u0430\u043a\u043a\u0430\u0443\u043d\u0442.'; return; }
 
         const key = normalizeKey(keyInput.value);
-        if (!key) { keyError.textContent = 'Введите ключ активации.'; return; }
+        if (!key) { keyError.textContent = '\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043a\u043b\u044e\u0447 \u0430\u043a\u0442\u0438\u0432\u0430\u0446\u0438\u0438.'; return; }
 
         const formatOk = /^AUREX-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key);
         if (!formatOk) {
-          keyError.textContent = 'Неверный формат ключа. Ожидается AUREX-XXXX-XXXX-XXXX.';
+          keyError.textContent = '\u041d\u0435\u0432\u0435\u0440\u043d\u044b\u0439 \u0444\u043e\u0440\u043c\u0430\u0442 \u043a\u043b\u044e\u0447\u0430. \u041f\u0440\u0438\u043c\u0435\u0440: AUREX-XXXX-XXXX-XXXX.';
           return;
         }
 
-        const keyInfo = findKeyInfo(key);
-        if (!keyInfo) {
-          keyError.textContent = 'Ключ не найден. Проверьте правильность ввода.';
-          return;
-        }
+        const submitBtn = keyForm.querySelector('button[type="submit"]');
+        setBusy(submitBtn, true, '\u041f\u0440\u043e\u0432\u0435\u0440\u044f\u0435\u043c \u043a\u043b\u044e\u0447...', '\u0410\u043a\u0442\u0438\u0432\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043a\u043b\u044e\u0447');
+        try {
+          const { data: keyRow, error: keyErr } = await sb
+            .from('keys')
+            .select('key_code, plan_name, duration_days, is_used, used_by')
+            .eq('key_code', key)
+            .maybeSingle();
+          if (keyErr) throw keyErr;
+          if (!keyRow) {
+            keyError.textContent = '\u041a\u043b\u044e\u0447 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d. \u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043f\u0440\u0430\u0432\u0438\u043b\u044c\u043d\u043e\u0441\u0442\u044c \u043a\u043b\u044e\u0447\u0430.';
+            return;
+          }
 
-        const users = loadUsers();
-        for (const login in users) {
-          if (Object.prototype.hasOwnProperty.call(users, login)) {
-            if (users[login].key && normalizeKey(users[login].key) === key && login !== user.login) {
-              keyError.textContent = 'Этот ключ уже был активирован другим пользователем.';
+          const usedBySame = keyRow.used_by && String(keyRow.used_by).toLowerCase() === String(currentUser.username).toLowerCase();
+          if (keyRow.is_used && !usedBySame) {
+            keyError.textContent = '\u042d\u0442\u043e\u0442 \u043a\u043b\u044e\u0447 \u0443\u0436\u0435 \u0431\u044b\u043b \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u043d \u0434\u0440\u0443\u0433\u0438\u043c \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u043e\u043c.';
+            return;
+          }
+
+          if (usedBySame && currentUser.sub_active && !isExpired(currentUser.expires_at)) {
+            await refreshCurrentUser();
+            keyInput.value = '';
+            showAccountView();
+            updateNavbar();
+            showToast('\u042d\u0442\u043e\u0442 \u043a\u043b\u044e\u0447 \u0443\u0436\u0435 \u0430\u043a\u0442\u0438\u0432\u0438\u0440\u043e\u0432\u0430\u043d \u043d\u0430 \u0432\u0430\u0448\u0435\u043c \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u0435.');
+            return;
+          }
+
+          // claim key (only if still unused)
+          const { data: claimedRows, error: claimErr } = await sb
+            .from('keys')
+            .update({ is_used: true, used_by: currentUser.username })
+            .eq('key_code', key)
+            .eq('is_used', false)
+            .select('key_code, plan_name, duration_days, is_used, used_by');
+          if (claimErr) throw claimErr;
+
+          let claimed = (claimedRows && claimedRows[0]) ? claimedRows[0] : null;
+          if (!claimed) {
+            // maybe same user already claimed it before
+            const { data: keyRow2, error: keyErr2 } = await sb
+              .from('keys')
+              .select('key_code, plan_name, duration_days, is_used, used_by')
+              .eq('key_code', key)
+              .maybeSingle();
+            if (keyErr2) throw keyErr2;
+            const sameOwner = keyRow2 && keyRow2.used_by && String(keyRow2.used_by).toLowerCase() === String(currentUser.username).toLowerCase();
+            if (!sameOwner) {
+              keyError.textContent = '\u042d\u0442\u043e\u0442 \u043a\u043b\u044e\u0447 \u0443\u0436\u0435 \u0431\u044b\u043b \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u043d \u0434\u0440\u0443\u0433\u0438\u043c \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u043e\u043c.';
               return;
             }
+            claimed = keyRow2;
           }
+
+          const days = Number(claimed.duration_days || 0);
+          const expiresAt = days > 0 ? new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString() : null;
+          const { data: updatedUser, error: updErr } = await sb
+            .from('users')
+            .update({
+              sub_active: true,
+              sub_plan: claimed.plan_name || 'Lifetime',
+              expires_at: expiresAt,
+              activated_key: claimed.key_code
+            })
+            .eq('id', currentUser.id)
+            .select('id, username, password, sub_active, sub_plan, expires_at, device_id, activated_key')
+            .single();
+          if (updErr) throw updErr;
+
+          currentUser = updatedUser;
+          safeSet(REMEMBER_LOGIN_KEY, currentUser.username);
+          keyInput.value = '';
+          keyError.textContent = '';
+          showAccountView();
+          updateNavbar();
+          showToast('\u041a\u043b\u044e\u0447 \u0430\u043a\u0442\u0438\u0432\u0438\u0440\u043e\u0432\u0430\u043d! \u041f\u043e\u0434\u043f\u0438\u0441\u043a\u0430 \u0430\u043a\u0442\u0438\u0432\u043d\u0430.');
+        } catch (err) {
+          console.error(err);
+          keyError.textContent = '\u041e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u0430\u043a\u0442\u0438\u0432\u0430\u0446\u0438\u0438 \u043a\u043b\u044e\u0447\u0430. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.';
+        } finally {
+          setBusy(submitBtn, false, '', '\u0410\u043a\u0442\u0438\u0432\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043a\u043b\u044e\u0447');
         }
-
-        users[user.login].key = key;
-        users[user.login].subscription = keyInfo.subscription || '1 месяц';
-        saveUsers(users);
-
-        if (keyInfo.source === 'shared') {
-          const shared = loadSharedKeys();
-          const idx = shared.findIndex(item => normalizeKey(item.key) === key);
-          if (idx !== -1) {
-            shared[idx].used = true;
-            shared[idx].usedBy = user.login;
-            shared[idx].usedAt = Date.now();
-            safeSet(SHARED_KEY, JSON.stringify(shared));
-          }
-        }
-
-        keyInput.value = '';
-        keyError.textContent = '';
-        showAccountView();
-        showToast('Ключ активирован! Скачивание лаунчера началось...');
-
-        // Автоматическое скачивание .exe после активации
-        setTimeout(() => triggerDownload(CONFIG.DOWNLOAD_URL), 300);
       });
 
       logoutBtn.addEventListener('click', () => {
-        setSession(null);
+        currentUser = null;
         updateNavbar();
         closeModal();
-        loginInput.value = '';
         passwordInput.value = '';
+        const remembered = safeGet(REMEMBER_LOGIN_KEY);
+        loginInput.value = remembered || '';
+        showToast('\u0412\u044b \u0432\u044b\u0448\u043b\u0438 \u0438\u0437 \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u0430.');
       });
 
       function showToast(message) {
@@ -1064,21 +1111,23 @@
         }, 2600);
       }
 
-      window.addEventListener('storage', (e) => {
-        if (e.key === SHARED_KEY) {
-          if (accountView.classList.contains('active')) {
-            showAccountView();
+      // Download button
+      const AUREX_DOWNLOAD_URL = '#';
+      if (downloadBtn) {
+        downloadBtn.addEventListener('click', (e) => {
+          if (!downloadBtn.getAttribute('href') || downloadBtn.getAttribute('href') === '#') {
+            e.preventDefault();
+            showToast('\u0421\u0441\u044b\u043b\u043a\u0430 \u043d\u0430 \u0441\u043a\u0430\u0447\u0438\u0432\u0430\u043d\u0438\u0435 \u043f\u043e\u043a\u0430 \u043d\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043d\u0430.');
           }
-        }
-      });
-
-      updateNavbar();
-      const session = getSession();
-      if (session && session.login) {
-        const users = loadUsers();
-        if (users[session.login]) updateNavbar();
-        else setSession(null);
+        });
       }
+
+      // ===== INIT (localStorage stores ONLY remembered login) =====
+      (function initAuth() {
+        const remembered = safeGet(REMEMBER_LOGIN_KEY);
+        if (remembered) loginInput.value = remembered;
+        updateNavbar();
+      })();
 
       document.getElementById('burger').addEventListener('click', () => {
         document.getElementById('pricing').scrollIntoView({ behavior: 'smooth' });
